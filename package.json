@@ -1,0 +1,10 @@
+{
+  "name": "mobile-health-guidelines-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "2026년 보건소 모바일 헬스케어 지침검색 MCP",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": { "start": "node start.mjs", "test": "tsx --test tests/*.test.ts" },
+  "dependencies": { "@modelcontextprotocol/sdk": "1.30.0", "tsx": "4.23.15", "zod": "4.6.5" }
+}

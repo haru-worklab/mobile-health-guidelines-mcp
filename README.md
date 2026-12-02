@@ -5,7 +5,7 @@
 ## 설치
 
 1. Node.js 22.13 이상과 MCP를 지원하는 클라이언트를 준비합니다. 아래 등록 예시는 Codex CLI 기준입니다.
-2. [최신 릴리스](https://github.com/haruaidedecamp-jpg/mobile-health-guidelines-mcp/releases/latest)에서 배포 ZIP을 받아 계속 사용할 폴더에 풉니다.
+2. [최신 릴리스](https://github.com/haru-worklab/mobile-health-guidelines-mcp/releases/latest)에서 배포 ZIP을 받아 계속 사용할 폴더에 풉니다.
 3. 터미널에서 압축을 푼 폴더(package.json이 있는 위치)로 이동한 뒤 아래 명령을 실행합니다. 최초 설치 시 npm 패키지를 내려받습니다.
 
 ```sh

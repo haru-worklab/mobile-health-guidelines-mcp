@@ -1,7 +1,7 @@
 import {relatedPages2026} from './topics-2026';
 import {splitEvidenceSections,rankEvidenceSections} from './evidence-sections';
-import {expandSearchQuery,matchedAliases} from './search-vocabulary';
-import {queryConcepts,queryIntent,outsideGuidelineScope,hasMultipleTasks} from './query';
+import {expandSearchQuery,matchedAliases,withoutAliases} from './search-vocabulary';
+import {queryConcepts,queryIntent,outsideGuidelineScope,matchedTasks} from './query';
 import figurePages from '../data/figure-pages-2026.json' with {type:'json'};
 import corpusData from '../data/corpus.json' with { type: 'json' };
 
@@ -23,7 +23,7 @@ const wholeNouns=new Set(['나이','한끼','결과','평가','성과','효과',
 const normalize=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
 export function termsFor(query:string) {
  const raw=query.normalize('NFKC').toLowerCase().match(/[가-힣a-z0-9]+/g)??[];
- const terms=raw.filter(s=>!ignore.has(s)).map(s=>wholeNouns.has(s)?s:s.replace(/(인가요|하나요|되나요|해주세요|알려주세요|습니다|합니다|됩니다|입니다|나요|까요|는지|에서는|에서|에게|부터|으로|하려면|하기|할|에|하면|까지|이나|거나|하는|해야|에는|은|는|을|를|이|가|와|과|도|(?<=.{2})(?:만|로|의))$/,'' )).filter(s=>s.length>=2&&!ignore.has(s));
+ const terms=raw.filter(s=>!ignore.has(s)).map(s=>wholeNouns.has(s)?s:s.replace(/(인가요|하나요|되나요|해주세요|알려주세요|습니다|합니다|됩니다|입니다|나요|까요|는지|에서는|에서|에게|부터|으로|하려면|하기|할|에|하면|까지|이나|거나|하는|해야|에는|은|는|을|를|이|가|와|과|도|(?<=.{2})(?:로|의)|(?<=.[^0-9])만)$/,'' )).filter(s=>s.length>=2&&!ignore.has(s));
  const result=new Set(terms);
  for(const t of terms) for(const [key,values] of Object.entries(synonyms)) if(t.includes(key)) for(const value of values)result.add(value);
  return [...result].slice(0,30);
@@ -79,13 +79,16 @@ export function passage(id:string){
  return {...found.p,previous_id:previous?.id??null,next_id:next?.id??null,document:found.doc,citation_url:`${found.doc.pdf_url}#page=${found.p.pdf_page}`,neighbors};
 }
 // 숫자를 연도로 읽는 조건: 20xx년(도) 또는 단위가 붙지 않은 20xx, 그리고 xx년도 / 기간이 아닌 xx년.
-// '2000 kcal', '2050명', '10년 이상', '30년 흡연', '65년생'은 연도가 아니다.
-const yearUnit=/^(?:kcal|cal|칼로리|걸음|보|원|만원|천원|억원|만|천|명|개|건|회|번|점|분|초|세|살|세대|mg|g|kg|ml|l|cc|cm|mm|mmhg|포인트|p|%)(?:[은는이가을를도의에]|으로|로|씩|이상|이하|미만|이내|정도|쯤|까지|부터|짜리)?$/i;
+// '2000 kcal', '2050명', '10년 이상', '30년 흡연', '65년생'은 연도가 아니다. 단위 없는 'xx년'은 사업이 있던 16~29년만 연도로 본다('10년 보관'은 기간).
+const yearUnit=/^(?:kcal|cal|칼로리|킬로칼로리|걸음|보|원|만원|천원|억원|만|천|명|개|건|회|번|점|분|초|세|살|세대|mg|g|kg|ml|l|cc|cm|mm|mmhg|iu|포인트|p|%)(?:[은는이가을를도의에]|으로|로|씩|이상|이하|미만|이내|정도|쯤|까지|부터|짜리|에게|이면|권)*$/i;
 const yearSpan=/^(?:(?:간|동안|째|생|된|이상|이하|이내|미만|초과|전|후|뒤|마다|씩|쯤|가량|정도)(?:[은는이가을를도의에]|부터|까지|으로|로)?$|차(?:에|는|부터|까지)?$|넘|경과|흡연|근무|경력|근속)/;
 const yearSpanBefore=/(?:흡연|경력|근무|근속|최근|지난|향후|약|매|만)\s*$/;
 // 2026년판 본문이 그대로 인용하는 다른 연도('2025 한국인 영양소 섭취기준', '2025년 3월 29일')는 판본 요청이 아니다.
 function quotedFromCorpus(rest:string,digits:number){
- const phrase=normalize(rest).slice(0,digits+6);
+ const text=normalize(rest);
+ // 연도 바로 뒤에 사업·문서 이름이나 또 다른 연도가 오면 지난 판본을 가리키는 말이다(추진경과의 '2023년 보건소 모바일 헬스케어 사업 실시', 개편사항 표의 '2025년 2026년'과 겹쳐도 인용으로 보지 않는다).
+ if(new RegExp(`^\\d{${digits}}(?:년도?)?의?(?:보건소|모바일|헬스케어|사업|지침|안내서|운영매뉴얼|매뉴얼|(?:20)?\\d{2}년)`).test(text))return false;
+ const phrase=text.slice(0,digits+6);
  return phrase.length>=digits+4&&index.some(x=>x.text.includes(phrase));
 }
 export function yearsIn(query:string){
@@ -94,7 +97,7 @@ export function yearsIn(query:string){
  for(const m of q.matchAll(/(?<![0-9]|[0-9],)(20[0-9]{2}|[0-9]{2})(?![0-9]|,[0-9]{3})(\s*(?:년도|연도|학년도|년))?\s*([a-z%가-힣]*)/gi)){
   const [,num,yearWord,next='']=m;
   if(num.length===4){if(yearWord?!next.startsWith('생'):!yearUnit.test(next))add(Number(num),m);}
-  else if(yearWord&&(yearWord.trim()!=='년'||(!yearSpan.test(next)&&!yearSpanBefore.test(q.slice(0,m.index)))))add(2000+Number(num),m);
+  else if(yearWord&&(yearWord.trim()!=='년'||(Number(num)>=16&&Number(num)<=29&&!yearSpan.test(next)&&!yearSpanBefore.test(q.slice(0,m.index)))))add(2000+Number(num),m);
  }
  return [...years];
 }
@@ -120,7 +123,9 @@ export function search(input:{query:unknown;year?:number;limit?:number},allowedD
  const terms=[...new Set([...baseTerms,...concepts.flatMap(c=>c.terms)])];
  if(!terms.length)return {...base,status:'needs_clarification',message:'찾으려는 업무나 기준을 구체적으로 입력하세요.'};
  // 질문에 쓴 표현(예: 스마트밴드)이 원문에 그대로 있으면 점수에 더한다. 없는 쪽을 떨어뜨리지는 않는다.
+ // 다만 함께 물은 다른 낱말(분실, 반납)이 하나도 없는 쪽에는 더하지 않아, 같은 두 쪽이 모든 질문의 맨 위를 차지하지 않게 한다.
  const literalTerms=matchedAliases(query).filter(alias=>!terms.includes(alias));
+ const ownTerms=literalTerms.length?termsFor(withoutAliases(query)):[];
  const idf=(t:string)=>{const frequency=pool.filter(x=>x.text.includes(t)).length;return Math.log(1+(pool.length-frequency+0.5)/(frequency+0.5));};
  const weights=new Map([...terms,...literalTerms].map(t=>[t,idf(t)]));
  const relatedPages=relatedPages2026(searchQuery);
@@ -128,7 +133,8 @@ export function search(input:{query:unknown;year?:number;limit?:number},allowedD
    const related = relatedPages.indexOf(p.id);
    if(related < 0 && concepts.some(c=>c.required.some(group=>!group.some(t=>text.includes(t)))))return null;
    if(related < 0 && intent.app&&!concepts.length&&baseTerms.filter(t=>text.includes(t)).length/baseTerms.length<0.5)return null;
-   const heading=normalize(p.heading);
+   // 판권 쪽의 고쳐 쓴 제목(등록일·발행일)은 제목 가점에서 뺀다. 본문에는 그대로 있어 검색은 된다.
+   const heading=/^판권/.test(p.heading)?'':normalize(p.heading);
    let score=0;
    const count=(list:string[])=>list.filter(t=>{if(!text.includes(t))return false;
     const tf=text.split(t).length-1;const weight=weights.get(t)!;
@@ -136,9 +142,9 @@ export function search(input:{query:unknown;year?:number;limit?:number},allowedD
     if(heading.includes(t))score+=weight*1.6;
     return true;
    }).length;
-   const matched=count(terms),literal=count(literalTerms);
+   const matched=count(terms),literal=!ownTerms.length||ownTerms.some(t=>text.includes(t))?count(literalTerms):0;
    const ratio=Math.min(1,(matched+literal)/terms.length);
-   if(!(matched+literal)||(related < 0 && !concepts.length && ratio<0.5))return null;
+   if(related < 0 && (!(matched+literal)||(!concepts.length && ratio<0.5)))return null;
    score*=0.5+ratio;
    if(doc.kind==='사업 안내서')score*=1.12;
    if(intent.registration){if(/등록|선정|모집/.test(text))score*=1.7;if(/등록기준|등록이가능|대상자등록/.test(text))score*=1.4;}
@@ -151,14 +157,16 @@ export function search(input:{query:unknown;year?:number;limit?:number},allowedD
    const priority = (id: string) => relatedPages.includes(id) ? relatedPages.indexOf(id) : relatedPages.length;
    return priority(a.id)-priority(b.id) || b.hit.score-a.hit.score;
  });
+ // 여러 업무를 함께 물으면 그 업무를 모두 다루는 쪽만 남긴다. 하나도 없으면 나누어 묻도록 안내한다.
+ const tasks=matchedTasks(searchQuery);const multipleTasks=tasks.length>1;
  const kept:typeof ranked=[];
  for(const candidate of ranked){
+   if(multipleTasks&&!tasks.every(task=>task.test(candidate.text)))continue;
    const twin=kept.find(k=>k.hit.document_id===candidate.hit.document_id&&sameContent(k,candidate));
    if(twin)(twin.hit.same_content_pages??=[]).push(candidate.id);
    else if(kept.length<limit)kept.push(candidate);
  }
  const results=kept.map(k=>k.hit);
- const multipleTasks=hasMultipleTasks(searchQuery);
  if(!results.length)return multipleTasks
   ? {...base,status:'needs_clarification',message:'서로 다른 업무가 포함되어 있습니다. 회원가입, 탈락 처리 등 한 업무씩 나누어 검색해 주세요.'}
   : {...base,status:'no_evidence',message:'관련 근거를 찾지 못했습니다. 표현을 바꾸거나 담당 부서에 확인하세요.'};

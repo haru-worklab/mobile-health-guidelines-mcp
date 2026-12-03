@@ -28,10 +28,10 @@ codex mcp add mhc-2026 -- (Get-Command node).Source (Resolve-Path .\start.mjs).P
 Claude Code에서는 같은 폴더에서 다음 명령으로 등록합니다.
 
 ```sh
-claude mcp add mhc-2026 -- "$(node -p process.execPath)" "$PWD/start.mjs"
+claude mcp add --scope user mhc-2026 -- "$(node -p process.execPath)" "$PWD/start.mjs"
 ```
 
-JSON 설정 파일을 쓰는 클라이언트(Claude Desktop, Cursor 등)는 같은 폴더에서 아래 명령을 실행해 출력된 내용을 설정 파일의 `mcpServers` 항목에 그대로 붙여 넣습니다. 경로를 직접 고쳐 쓰지 마세요.
+JSON 설정 파일을 쓰는 클라이언트(Claude Desktop, Cursor 등)는 같은 폴더에서 아래 명령을 실행합니다. 설정 파일이 없거나 비어 있으면 출력 전체를 그대로 저장합니다. 이미 `mcpServers` 항목이 있으면 출력에서 `"mhc-2026": { ... }` 부분만 기존 `mcpServers`의 중괄호 안에 추가합니다(다른 항목과는 쉼표로 구분). 경로를 직접 고쳐 쓰지 마세요.
 
 ```sh
 node -p "JSON.stringify({mcpServers:{'mhc-2026':{command:process.execPath,args:[path.resolve('start.mjs')]}}},null,2)"
@@ -58,7 +58,7 @@ node -p "JSON.stringify({mcpServers:{'mhc-2026':{command:process.execPath,args:[
 
 ## 원문 출처와 이용조건
 
-- 2026년 보건소 모바일 헬스케어 사업안내서(100쪽), 운영매뉴얼(208쪽). 2026년 1월 발행, 한국건강증진개발원. [발간기관 게시물과 원문](https://www.khepi.or.kr/kps/publish/view?menuId=MENU00890&page_no=B2017003&board_idx=11303) 이 두 문서의 공공누리 유형은 아직 확인해 적지 못했습니다. 재배포하거나 업무 외 용도로 쓰기 전에 발간기관 게시물의 이용조건 표시를 직접 확인하세요.
+- 2026년 보건소 모바일 헬스케어 사업안내서(100쪽), 운영매뉴얼(208쪽). 2026년 1월 발행, 한국건강증진개발원. [발간기관 게시물과 원문](https://www.khepi.or.kr/kps/publish/view?menuId=MENU00890&page_no=B2017003&board_idx=11303) 두 PDF 표지에 표시된 공공누리 제4유형(출처표시, 상업적 이용금지, 변경금지)이 적용됩니다. · [공공누리 제4유형](https://www.kogl.or.kr/info/licenseType4.do)
 - 채움건강 신규 앱 사용 매뉴얼(48쪽). 한국건강증진개발원 디지털사업부 게시. 공식 게시물에 표시된 공공누리 제4유형(출처표시, 상업적 이용금지, 변경금지)이 적용됩니다. [발간기관 게시물과 원문](https://www.khepi.or.kr/kps/publish/view?menuId=MENU00890&page_no=B2017003&board_idx=11359) · [공공누리 제4유형](https://www.kogl.or.kr/info/licenseType4.do)
 
 PDF는 원본 형태로 제공합니다. 문서와 문서에서 추출한 내용은 각 원자료의 이용조건을 따릅니다. 제3자 소프트웨어는 각 패키지의 라이선스를 따릅니다. 사용자는 이 배포본의 코드를 설치하고 로컬에서 실행할 수 있습니다.

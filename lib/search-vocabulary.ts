@@ -17,7 +17,9 @@ export const searchVocabulary = [
 ] as const;
 const entries=searchVocabulary.flatMap(group=>group.aliases.map(alias=>({alias,canonical:group.canonical}))).sort((a,b)=>b.alias.length-a.alias.length);
 // 띄어 쓴 표현은 낱말 첫머리에서만 인정한다('보건소만 보기'≠만보기, '현재 신청'≠재신청). 붙여 쓴 표현은 그대로 찾는다.
-const pattern=new RegExp('(?:(?<![가-힣])(?:'+entries.map(({alias})=>alias.split('').join('\\s*')).join('|')+')|'+entries.map(({alias})=>alias).join('|')+')(?!자)','g');
+// '참여대상자'는 이미 '대상자'이므로 바꾸지 않는다. 그 밖의 '-자'(참여포기자, 참여중단자)는 같은 뜻으로 바꾼다.
+const alternative=(alias:string,spacedOut:boolean)=>(spacedOut?alias.split('').join('\\s*'):alias)+(alias.endsWith('대상')?'(?!자)':'');
+const pattern=new RegExp('(?:(?<![가-힣])(?:'+entries.map(e=>alternative(e.alias,true)).join('|')+')|'+entries.map(e=>alternative(e.alias,false)).join('|')+')','g');
 /** Match across spaces, once per span; retain the remainder of the question verbatim. */
 export function expandSearchQuery(query:string){
  return query.normalize('NFKC').replace(pattern,match=>` ${entries.find(e=>e.alias===match.replace(/\s/g,''))!.canonical} `).replace(/\s+/g,' ').trim();
@@ -25,4 +27,8 @@ export function expandSearchQuery(query:string){
 /** 질문에 실제로 쓰인 별칭. 원문에도 같은 표현이 있을 수 있어(스마트밴드, 서비스중단, 사전검진) 검색 점수에 따로 쓴다. */
 export function matchedAliases(query:string){
  return [...new Set(Array.from(query.normalize('NFKC').matchAll(pattern),m=>m[0].replace(/\s/g,'')))];
+}
+/** 별칭을 뺀 나머지 질문. 사용자가 별칭과 함께 쓴 다른 낱말을 가려내는 데 쓴다. */
+export function withoutAliases(query:string){
+ return query.normalize('NFKC').replace(pattern,' ');
 }

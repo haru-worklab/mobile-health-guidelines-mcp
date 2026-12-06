@@ -1,6 +1,6 @@
 {
   "name": "mobile-health-guidelines-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "2026년 보건소 모바일 헬스케어 지침검색 MCP",

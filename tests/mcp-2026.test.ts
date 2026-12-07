@@ -29,6 +29,8 @@ test('2026 전용 stdio 검색과 PDF 원문 대조', async () => {
     assert.deepEqual(Object.keys(tools.find(t => t.name === 'search_guidelines')!.inputSchema.properties!).sort(),
       ['document_id', 'limit', 'query', 'year']);
     assert.equal(client.getServerVersion()?.version, pkg.version);
+    // 법령 조문은 수록하지 않으므로 법령 조회 도구로 넘기도록 안내한다.
+    assert.match(client.getInstructions() ?? '', /search_law/);
     const docs = (await call('list_documents')).documents as {id:string;title:string;pdf_url:string;sha256:string;license:string}[];
     assert.deepEqual(docs.map(d => d.id), ['guide-2026', 'operations-2026', 'app-chaeum-2026']);
     // 색인 관리용 항목은 내보내지 않는다. 내보내는 항목은 아래가 전부다.

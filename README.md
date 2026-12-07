@@ -56,6 +56,26 @@ node -p "JSON.stringify({mcpServers:{'mhc-2026':{command:process.execPath,args:[
 | `get_passage` | 근거 ID로 한 쪽 전체와 앞뒤 쪽 조회. ID의 쪽 번호는 PDF 쪽수 기준 |
 | `get_changes` | 등록된 판본 교체 기록 조회 |
 
+## 법령 조문과 함께 보기 (Korean Law MCP 연계)
+
+지침은 법령을 근거로 들지만 조문 전체를 싣지는 않습니다. 사업안내서 13쪽(법적근거)에 국민건강증진법, 지역보건법, 보건의료기본법 조문 일부가 발행 시점 기준으로 발췌되어 있고, 사업안내서 29쪽(개인정보 보호법 제15조, 지역보건법 제19조)과 운영매뉴얼 16·18쪽(개인정보 보호법 시행령 제30조)은 조문 번호만 적습니다. 조문 내용과 현행 여부까지 확인하려면 법제처 국가법령정보를 조회하는 [Korean Law MCP](https://github.com/chrisryugj/korean-law-mcp)를 함께 등록합니다. 두 MCP를 합치는 것이 아니라 같은 AI에 나란히 등록해 두면, AI가 지침은 mhc-2026에서, 조문은 korean-law에서 찾습니다.
+
+등록 방법은 Korean Law MCP 저장소의 [설치 안내](https://github.com/chrisryugj/korean-law-mcp#설치-및-사용법)를 따릅니다. 주소와 절차가 바뀔 수 있으므로 그쪽 안내가 기준입니다. 2026년 12월 기준으로 자주 쓰는 방법은 다음과 같습니다.
+
+- Claude Code: `/plugin marketplace add chrisryugj/korean-law-mcp` 다음에 `/plugin install korean-law@korean-law-marketplace`
+- 내 PC에 직접 설치: `npx --ignore-scripts --omit=optional korean-law-mcp setup` (Node.js 20.19 이상, [법제처 Open API](https://open.law.go.kr/LSO/openApi/guideList.do) 인증키 필요)
+
+등록한 뒤에는 한 질문에서 두 도구를 함께 쓸 수 있습니다.
+
+> mhc-2026으로 개인정보 수집 동의의 근거를 찾고, 거기 적힌 조문의 현행 내용을 korean-law로 확인해줘. 지침 쪽수와 조문을 따로 표시해줘.
+
+함께 쓸 때 알아 둘 점입니다.
+
+- mhc-2026은 내 PC 안에서만 동작하지만, Korean Law MCP는 질문을 공개 서버나 법제처 Open API로 보냅니다. mhc-2026의 개인정보 거절은 그쪽에 적용되지 않으므로 법령 질문에도 개인정보를 넣지 마세요.
+- 지침은 2026년 1월 발행본이고 법령 도구는 현행 조문을 돌려줍니다. 그 사이 개정되었으면 지침의 인용과 다를 수 있습니다. 다르면 담당 부서에 확인하세요.
+- Korean Law MCP는 별도 개발자가 운영하는 프로젝트(MIT 라이선스)이며 이 배포본에 포함되지 않습니다. 설치·장애·이용조건은 해당 저장소를 따릅니다.
+- Korean Law MCP를 등록하지 않아도 mhc-2026은 그대로 동작합니다. 이 경우 AI는 조문 내용을 확인하지 못했다고 알리도록 안내받습니다.
+
 ## 원문 출처와 이용조건
 
 - 2026년 보건소 모바일 헬스케어 사업안내서(100쪽), 운영매뉴얼(208쪽). 2026년 1월 발행, 한국건강증진개발원. [발간기관 게시물과 원문](https://www.khepi.or.kr/kps/publish/view?menuId=MENU00890&page_no=B2017003&board_idx=11303) 두 PDF 표지에 표시된 공공누리 제4유형(출처표시, 상업적 이용금지, 변경금지)이 적용됩니다. · [공공누리 제4유형](https://www.kogl.or.kr/info/licenseType4.do)
